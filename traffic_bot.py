@@ -10,6 +10,8 @@ KEYWORDS = [
     ("br-eletricista-sao-paulo", "Sao Paulo", "eletricista", "electricista", "pt"),
     ("br-encanador-sao-paulo", "Sao Paulo", "encanador", "plomero", "pt"),
     ("br-diarista-sao-paulo", "Sao Paulo", "diarista", "limpieza", "pt"),
+    ("br-pintor-sao-paulo", "Sao Paulo", "pintor", "pintor", "pt"),
+    ("br-marceneiro-sao-paulo", "Sao Paulo", "marceneiro", "carpintero", "pt"),
     ("br-eletricista-rio-de-janeiro", "Rio de Janeiro", "eletricista", "electricista", "pt"),
     ("br-encanador-rio-de-janeiro", "Rio de Janeiro", "encanador", "plomero", "pt"),
     ("br-diarista-rio-de-janeiro", "Rio de Janeiro", "diarista", "limpieza", "pt"),
