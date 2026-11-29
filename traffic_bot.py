@@ -6,19 +6,44 @@ LANDING_BASE = "https://serviceappmobi.github.io/Social-Groups-Bot/landing/"
 
 # (landing slug, city, Portuguese service, Spanish service, language)
 # These slugs must match the generated BR/MX pages exactly.
+# Wszystkie 20 miast i 5 kategorii zgodnych z generate_landing.py w Social-Groups-Bot.
+BR_CITIES = [
+    ("sao-paulo", "Sao Paulo"),
+    ("rio-de-janeiro", "Rio de Janeiro"),
+    ("belo-horizonte", "Belo Horizonte"),
+    ("brasilia", "Brasilia"),
+    ("salvador", "Salvador"),
+    ("fortaleza", "Fortaleza"),
+    ("curitiba", "Curitiba"),
+    ("recife", "Recife"),
+    ("porto-alegre", "Porto Alegre"),
+    ("manaus", "Manaus"),
+    ("belem", "Belem"),
+    ("goiania", "Goiania"),
+    ("campinas", "Campinas"),
+    ("guarulhos", "Guarulhos"),
+    ("sao-luis", "Sao Luis"),
+    ("maceio", "Maceio"),
+    ("natal", "Natal"),
+    ("joao-pessoa", "Joao Pessoa"),
+    ("teresina", "Teresina"),
+    ("florianopolis", "Florianopolis"),
+]
+BR_SERVICES = [
+    ("encanador", "Encanador"),
+    ("eletricista", "Eletricista"),
+    ("diarista", "Diarista"),
+    ("pintor", "Pintor"),
+    ("marceneiro", "Marceneiro"),
+]
 KEYWORDS = [
-    ("br-eletricista-sao-paulo", "Sao Paulo", "eletricista", "electricista", "pt"),
-    ("br-encanador-sao-paulo", "Sao Paulo", "encanador", "plomero", "pt"),
-    ("br-diarista-sao-paulo", "Sao Paulo", "diarista", "limpieza", "pt"),
-    ("br-pintor-sao-paulo", "Sao Paulo", "pintor", "pintor", "pt"),
-    ("br-marceneiro-sao-paulo", "Sao Paulo", "marceneiro", "carpintero", "pt"),
-    ("br-eletricista-rio-de-janeiro", "Rio de Janeiro", "eletricista", "electricista", "pt"),
-    ("br-encanador-rio-de-janeiro", "Rio de Janeiro", "encanador", "plomero", "pt"),
-    ("br-diarista-rio-de-janeiro", "Rio de Janeiro", "diarista", "limpieza", "pt"),
+    (f"br-{service}-{city_slug}", city_name, service, service, "pt")
+    for city_slug, city_name in BR_CITIES
+    for service, _service_name in BR_SERVICES
+] + [
     ("mx-plomero-ciudad-de-mexico", "Ciudad de Mexico", "encanador", "plomero", "es"),
     ("mx-electricista-ciudad-de-mexico", "Ciudad de Mexico", "eletricista", "electricista", "es"),
     ("mx-limpieza-ciudad-de-mexico", "Ciudad de Mexico", "faxina", "limpieza", "es"),
-    ("br-eletricista-belo-horizonte", "Belo Horizonte", "eletricista", "electricista", "pt"),
 ]
 
 def landing_url(slug):
