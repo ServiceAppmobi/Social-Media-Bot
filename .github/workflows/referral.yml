@@ -1,6 +1,6 @@
 name: ServiceApp Referral Engine
 on:
-  schedule:
+  push:\n    paths:\n      - "referral_engine.py"\n      - ".github/workflows/referral.yml"\n  schedule:
     - cron: "0 12 * * *"
   workflow_dispatch:
 permissions:
