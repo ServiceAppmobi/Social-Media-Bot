@@ -1,0 +1,22 @@
+name: Referral Engine CI
+on:
+  pull_request:
+    paths:
+      - "referral_engine.py"
+      - ".github/workflows/referral.yml"
+      - ".github/workflows/referral-engine-ci.yml"
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Compile and smoke-test referral links
+        run: |
+          python -m py_compile referral_engine.py
+          python referral_engine.py --output /tmp/referral-pack.md
+          grep -q "Instagram bio" /tmp/referral-pack.md
+          grep -q "WhatsApp share" /tmp/referral-pack.md
+          grep -q "utm_campaign=serviceapp_referral" /tmp/referral-pack.md
