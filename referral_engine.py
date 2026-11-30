@@ -75,7 +75,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--users", default=os.getenv("REFERRAL_USERS_CSV", "referral_users.csv"))
     parser.add_argument("--output", default="referral-pack.md")
-    parser.add_argument("--base-url", default=os.getenv("SERVICEAPP_REFERRAL_BASE_URL", DEFAULT_BASE))
+    parser.add_argument("--base-url", default=os.getenv("SERVICEAPP_REFERRAL_BASE_URL") or DEFAULT_BASE)
     args = parser.parse_args()
     users = Path(args.users) if args.users and Path(args.users).exists() else None
     build_report(users, Path(args.output), args.base_url, os.getenv("REFERRAL_SECRET"))
