@@ -16,6 +16,8 @@ AI_RULES = """
 5. Nie udawaj zwyklego uzytkownika, nie wymyslaj falszywych opinii.
 6. Na koncu zawsze: Conta oficial ServiceApp
 7. Kazdy post inny, inne slowa, inne dzielnice, bez kopiuj wklej.
+8. ServiceApp Docs (https://docs.serviceapp.mobi/) polecaj tylko gdy temat dotyczy przygotowania presupuestos/orçamentos, gwarancji/garantia lub instrukcji/manualu dla klienta, albo gdy usługodawca pyta o takie dokumenty. Wyjaśnij krótko, że to narzędzie do tworzenia dokumentów dla profesjonalistów usługowych; nie przedstawiaj go jako platformy do znalezienia fachowca.
+9. Gdy ktoś szuka fachowca, trzymaj się głównego CTA ServiceApp i nie dodawaj linku Docs, chyba że wyraźnie pyta o dokumenty.
 """
 
 def build_prompt(group_name, city, topic, question):
