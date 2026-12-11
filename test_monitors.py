@@ -122,7 +122,7 @@ class TestTrafficBot(unittest.TestCase):
         for offset in range(len(batches)):
             body = traffic_bot.generate_daily_issue(today=base_day + datetime.timedelta(days=offset))
             self.assertLess(len(body), 65536)
-            self.assertIn("https://serviceappmobi.github.io/Social-Groups-Bot/landing/", body)
+            self.assertIn("https://www.serviceapp.mobi/landing/", body)
 
 
 class TestMastodonMonitor(unittest.TestCase):

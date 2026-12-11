@@ -2,7 +2,7 @@
 # Landings are generated and hosted by ServiceAppmobi/Social-Groups-Bot GitHub Pages.
 # Keep every slug aligned with generate_landing.py in that repository.
 
-LANDING_BASE = "https://serviceappmobi.github.io/Social-Groups-Bot/landing/"
+LANDING_BASE = "https://www.serviceapp.mobi/landing/"
 
 # (landing slug, city, Portuguese service, Spanish service, language)
 # These slugs must match the generated BR/MX pages exactly.
