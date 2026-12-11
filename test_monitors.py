@@ -66,6 +66,64 @@ class TestRedditMonitor(unittest.TestCase):
         self.assertEqual(posts[0]["source_channel"], "r/saopaulo")
         self.assertEqual(posts[0]["url"], "https://reddit.com/r/saopaulo/comments/abc123/preciso_de_encanador/")
 
+    def test_retries_arctic_shift_http_422_timeout(self):
+        import io
+        import urllib.error
+
+        now = time.time()
+        calls = {"count": 0}
+
+        def fake_urlopen(req, timeout=None):
+            calls["count"] += 1
+            if calls["count"] == 1:
+                raise urllib.error.HTTPError(
+                    req.full_url,
+                    422,
+                    "Unprocessable Entity",
+                    {},
+                    io.BytesIO(b'{"data":null,"error":"Timeout. Maybe slow down a bit"}'),
+                )
+            return _FakeHTTPResponse(
+                {
+                    "data": [
+                        {
+                            "id": "retry1",
+                            "subreddit": "brasil",
+                            "title": "Indicação de eletricista",
+                            "selftext": "Preciso de eletricista hoje",
+                            "permalink": "/r/brasil/comments/retry1/eletricista/",
+                            "author": "maria",
+                            "created_utc": now - 300,
+                        }
+                    ]
+                }
+            )
+
+        monitor = RedditMonitor(client_id="", client_secret="", max_age_days=14)
+        with patch("urllib.request.urlopen", side_effect=fake_urlopen), patch("time.sleep"):
+            posts = monitor.fetch_posts_for_subreddit("brasil", country="BR", limit=50)
+
+        self.assertEqual(calls["count"], 2)
+        self.assertEqual(len(posts), 1)
+        self.assertEqual(posts[0]["id"], "reddit_retry1")
+
+
+class TestTrafficBot(unittest.TestCase):
+    def test_daily_issue_stays_below_github_limit_and_covers_all_keywords(self):
+        import datetime
+        import traffic_bot
+
+        batches = traffic_bot.build_batches()
+        self.assertGreaterEqual(len(batches), 2)
+        covered = sum(len(b) for b in batches)
+        self.assertEqual(covered, len(traffic_bot.KEYWORDS))
+
+        base_day = datetime.date(2026, 12, 11)
+        for offset in range(len(batches)):
+            body = traffic_bot.generate_daily_issue(today=base_day + datetime.timedelta(days=offset))
+            self.assertLess(len(body), 65536)
+            self.assertIn("https://serviceappmobi.github.io/Social-Groups-Bot/landing/", body)
+
 
 class TestMastodonMonitor(unittest.TestCase):
     def test_filters_language_and_strips_html(self):

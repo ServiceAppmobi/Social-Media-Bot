@@ -140,7 +140,13 @@ class RedditMonitor:
             print(f"[!] Reddit OAuth błąd dla r/{subreddit}: {exc}")
         return None
 
-    def _fetch_via_arctic_shift(self, subreddit: str, country: str, limit: int = 100) -> List[Dict[str, Any]]:
+    def _fetch_via_arctic_shift(
+        self,
+        subreddit: str,
+        country: str,
+        limit: int = 100,
+        max_retries: int = 2,
+    ) -> List[Dict[str, Any]]:
         """Pobiera najświeższe posty subreddita przez bezpłatne publiczne API Arctic Shift."""
         params: Dict[str, Any] = {
             "subreddit": subreddit,
@@ -151,20 +157,46 @@ class RedditMonitor:
             params["after"] = int(time.time() - (self.max_age_days * 86400))
 
         url = f"{ARCTIC_SHIFT_URL}?{urllib.parse.urlencode(params)}"
-        req = urllib.request.Request(url, headers={"User-Agent": self.user_agent})
         posts: List[Dict[str, Any]] = []
-        try:
-            with urllib.request.urlopen(req, timeout=15) as resp:
-                if resp.status == 200:
-                    payload = json.loads(resp.read().decode("utf-8"))
-                    for raw_post in payload.get("data") or []:
-                        item = self._normalize_post(raw_post, subreddit, country)
-                        if item:
-                            posts.append(item)
-        except urllib.error.HTTPError as exc:
-            print(f"[!] Arctic Shift HTTP {exc.code} dla r/{subreddit}: {exc.reason}")
-        except Exception as exc:
-            print(f"[!] Arctic Shift błąd dla r/{subreddit}: {exc}")
+        retryable_codes = {422, 429, 500, 502, 503, 504}
+
+        for attempt in range(max_retries + 1):
+            req = urllib.request.Request(url, headers={"User-Agent": self.user_agent})
+            try:
+                with urllib.request.urlopen(req, timeout=20) as resp:
+                    if resp.status == 200:
+                        payload = json.loads(resp.read().decode("utf-8"))
+                        for raw_post in payload.get("data") or []:
+                            item = self._normalize_post(raw_post, subreddit, country)
+                            if item:
+                                posts.append(item)
+                        return posts
+            except urllib.error.HTTPError as exc:
+                detail = exc.reason
+                try:
+                    raw_err = exc.read().decode("utf-8", "ignore").strip()
+                    if raw_err:
+                        parsed_err = json.loads(raw_err)
+                        if isinstance(parsed_err, dict) and parsed_err.get("error"):
+                            detail = parsed_err["error"]
+                except Exception:
+                    pass
+                if exc.code in retryable_codes and attempt < max_retries:
+                    retry_after = exc.headers.get("Retry-After") if exc.headers else None
+                    try:
+                        delay = float(retry_after) if retry_after else float(2 ** (attempt + 1))
+                    except ValueError:
+                        delay = float(2 ** (attempt + 1))
+                    time.sleep(min(delay, 10.0))
+                    continue
+                print(f"[!] Arctic Shift HTTP {exc.code} dla r/{subreddit}: {detail}")
+                return posts
+            except Exception as exc:
+                if attempt < max_retries:
+                    time.sleep(float(2 ** (attempt + 1)))
+                    continue
+                print(f"[!] Arctic Shift błąd dla r/{subreddit}: {exc}")
+                return posts
         return posts
 
     def fetch_posts_for_subreddit(self, subreddit: str, country: str, limit: int = 100) -> List[Dict[str, Any]]:
@@ -182,13 +214,15 @@ class RedditMonitor:
         service_keywords: Optional[List[str]] = None,
         work_keywords: Optional[List[str]] = None,
         limit_per_sub: int = 60,
+        request_delay: float = 1.0,
     ) -> List[Dict[str, Any]]:
         """Przeszukuje najnowsze wpisy ze wszystkich subredditów dla danego kraju."""
         found: List[Dict[str, Any]] = []
-        for sub in subreddits:
+        for idx, sub in enumerate(subreddits):
+            if idx > 0 and request_delay > 0:
+                time.sleep(request_delay)
             posts = self.fetch_posts_for_subreddit(sub, country=country, limit=limit_per_sub)
             found.extend(posts)
-            time.sleep(0.2)
         return found
 
     def scan_all(self, limit_per_sub: int = 60) -> List[Dict[str, Any]]:
