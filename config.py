@@ -80,6 +80,18 @@ GEMINI_MODEL = os.getenv("GEMINI_MODEL") or "gemini-3.5-flash-lite"
 GEMINI_API_VERSION = os.getenv("GEMINI_API_VERSION") or "v1"
 GEMINI_TIMEOUT_SECONDS = int(os.getenv("GEMINI_TIMEOUT_SECONDS") or "30")
 
+# Chinese AI for public-post analysis only (cheaper; Gemini stays fallback and
+# remains the provider for personal/voice/GDPR-sensitive workloads).
+# Default order when keys are present: Qwen -> DeepSeek -> Gemini.
+# AI_PROVIDER: auto (default) | chinese | qwen | deepseek | gemini
+AI_PROVIDER = (os.getenv("AI_PROVIDER") or "auto").strip().lower()
+QWEN_API_KEY = os.getenv("QWEN_API_KEY") or ""
+QWEN_MODEL = os.getenv("QWEN_MODEL") or "qwen-flash"
+QWEN_BASE_URL = os.getenv("QWEN_BASE_URL") or "https://dashscope-intl.aliyuncs.com/compatible-mode/v1"
+DEEPSEEK_API_KEY = os.getenv("DEEPSEEK_API_KEY") or ""
+DEEPSEEK_MODEL = os.getenv("DEEPSEEK_MODEL") or "deepseek-chat"
+DEEPSEEK_BASE_URL = os.getenv("DEEPSEEK_BASE_URL") or "https://api.deepseek.com"
+
 # ==============================================================================
 # GLOBAL MONITORING: AMERYKA PŁD. + AMERYKA PŁN. + SINGAPUR + JAPONIA
 # ==============================================================================
