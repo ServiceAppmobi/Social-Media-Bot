@@ -24,4 +24,7 @@ jobs:
       - name: Sprawdź internet i odpowiedz
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+            GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+            QWEN_API_KEY: ${{ secrets.QWEN_API_KEY }}
+            DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
         run: python main.py
