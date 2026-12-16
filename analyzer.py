@@ -19,6 +19,7 @@ from config import (
     GOOGLE_PLAY_URL,
     get_country_info,
 )
+from ai_client import AIClient, AIClientError
 from gemini_client import GeminiAPIError, GeminiClient
 
 LEAD_ANALYSIS_SCHEMA = {
@@ -47,12 +48,14 @@ class PostAnalyzer:
         api_key: str = GEMINI_API_KEY,
         model: str = GEMINI_MODEL,
         gemini_client: Optional[GeminiClient] = None,
+        ai_client=None,
     ):
-        self.gemini_client = gemini_client or GeminiClient(
-            api_key=api_key,
-            default_model=model,
+        # Public-post analysis: Qwen -> DeepSeek -> Gemini fallback (ai_client.py).
+        self.ai = ai_client or AIClient(
+            gemini_client=gemini_client, gemini_api_key=api_key, gemini_model=model
         )
-        self.api_key = self.gemini_client.api_key
+        self.gemini_client = self.ai  # backwards-compatible alias
+        self.api_key = getattr(self.ai, "api_key", "")
 
     def analyze_post(self, title: str, content: str, country: str = "BR") -> Tuple[str, Optional[str]]:
         """
@@ -68,14 +71,14 @@ class PostAnalyzer:
         if heuristic_type == "IRRELEVANT":
             return "IRRELEVANT", None
 
-        # 2. Jeśli mamy klucz Gemini, tworzymy spersonalizowaną odpowiedź w lokalnym języku
-        if self.gemini_client.is_configured():
+        # 2. Jeśli mamy klucz AI (Qwen/DeepSeek/Gemini), tworzymy spersonalizowaną odpowiedź
+        if self.ai.is_configured():
             try:
-                ai_result = self._gemini_analyze(title, content, country)
+                ai_result = self._ai_analyze(title, content, country)
                 if ai_result:
                     return ai_result
-            except (GeminiAPIError, ValueError, KeyError) as e:
-                print(f"[!] Błąd wywołania Gemini API ({e}). Używam silnika regułowego.")
+            except (AIClientError, GeminiAPIError, ValueError, KeyError) as e:
+                print(f"[!] Błąd wywołania AI API ({e}). Używam silnika regułowego.")
 
         # 3. Tryb regułowy z szablonami dopasowanymi do języka wpisu i kraju
         reply_lang = self._detect_reply_language(combined_text, lang)
@@ -318,8 +321,8 @@ class PostAnalyzer:
             f"It's {APP_VALUE_PROPOSITION_EN_WORKER}."
         )
 
-    def _gemini_analyze(self, title: str, content: str, country: str) -> Optional[Tuple[str, Optional[str]]]:
-        """Używa Google Gemini Interactions API do analizy i odpowiedzi w języku danego kraju."""
+    def _ai_analyze(self, title: str, content: str, country: str) -> Optional[Tuple[str, Optional[str]]]:
+        """Analiza AI (Qwen -> DeepSeek -> Gemini) i odpowiedź w języku danego kraju."""
         info = get_country_info(country)
         country_name = info["name"]
         lang_label = info["lang_label"]
@@ -335,7 +338,7 @@ class PostAnalyzer:
 
         user_prompt = f"COUNTRY: {country_name} ({country})\nTITLE: {title}\nCONTENT: {content}"
 
-        parsed, _ = self.gemini_client.create_structured_json(
+        parsed, _ = self.ai.create_structured_json(
             input_data=user_prompt,
             schema=LEAD_ANALYSIS_SCHEMA,
             system_instruction=system_instruction,
@@ -357,3 +360,6 @@ class PostAnalyzer:
         if GOOGLE_PLAY_URL not in draft_reply:
             draft_reply = f"{draft_reply} (Google Play: {GOOGLE_PLAY_URL})".strip()
         return intent, draft_reply
+
+    # Backwards-compatible name.
+    _gemini_analyze = _ai_analyze

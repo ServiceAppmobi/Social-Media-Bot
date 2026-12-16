@@ -34,6 +34,7 @@ from monitors.reddit_monitor import RedditMonitor
 from monitors.mastodon_monitor import MastodonMonitor
 from monitors.whatsapp_monitor import WhatsAppMonitor
 from analyzer import PostAnalyzer
+from ai_client import AIClient, AIClientError
 from gemini_client import GeminiAPIError, GeminiClient
 from notifiers.telegram_notifier import TelegramNotifier
 from notifiers.email_notifier import EmailNotifier
@@ -213,7 +214,7 @@ def main():
     parser.add_argument("--test-email", action="store_true", help="Wysyła testową wiadomość e-mail przez Resend/SMTP")
     parser.add_argument("--test-telegram", action="store_true", help="Wysyła testowy komunikat na Telegram")
     parser.add_argument("--test-push", action="store_true", help="Wysyła testowe powiadomienie Push (ntfy) na iPhone")
-    parser.add_argument("--test-gemini", action="store_true", help="Sprawdza połączenie z Google Gemini Interactions API")
+    parser.add_argument("--test-gemini", "--test-ai", dest="test_gemini", action="store_true", help="Sprawdza aktywnego dostawcę AI (Qwen -> DeepSeek -> Gemini)")
     parser.add_argument("--stats", action="store_true", help="Wyświetla statystyki z podziałem na Brazylię i Meksyk")
 
     args = parser.parse_args()
@@ -273,19 +274,18 @@ def main():
         return
 
     if args.test_gemini:
-        gemini = GeminiClient()
+        gemini = AIClient()
         if not gemini.is_configured():
-            print("[!] Błąd: Brak GEMINI_API_KEY w pliku .env / GitHub Secrets.")
-            print("    Wygeneruj klucz w Google AI Studio: https://aistudio.google.com/apikey")
+            print("[!] Błąd: Brak klucza AI w pliku .env / GitHub Secrets (QWEN_API_KEY, DEEPSEEK_API_KEY lub GEMINI_API_KEY).")
             sys.exit(1)
-        print(f"[*] Testuję połączenie z Gemini Interactions API ({gemini.api_version}, model: {gemini.default_model})...")
+        print(f"[*] Testuję połączenie z AI ({gemini.provider_name}, model: {gemini.default_model})...")
         try:
             interaction = gemini.health_check()
             tokens = interaction.usage.get("total_tokens")
             token_info = f" | tokeny: {tokens}" if tokens is not None else ""
-            print(f"[✓] Sukces! Status: {interaction.status} | Odpowiedź: {interaction.output_text!r}{token_info}")
-        except GeminiAPIError as exc:
-            print(f"[!] Błąd połączenia z Gemini API: {exc}")
+            print(f"[✓] Sukces! Dostawca: {gemini.last_provider} | Status: {interaction.status} | Odpowiedź: {interaction.output_text!r}{token_info}")
+        except (AIClientError, GeminiAPIError) as exc:
+            print(f"[!] Błąd połączenia z AI API: {exc}")
             sys.exit(1)
         return
 

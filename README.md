@@ -114,3 +114,18 @@ python3 main.py --stats
 # Nasłuchiwanie webhooka grup WhatsApp
 python3 main.py --whatsapp-listener
 ```
+
+## AI provider (Qwen / DeepSeek / Gemini)
+
+Public-post analysis uses Chinese AI by default when a key is present, to cut
+cost: **Qwen** (`qwen-flash`, Singapore endpoint
+`https://dashscope-intl.aliyuncs.com/compatible-mode/v1`) first, then
+**DeepSeek** (`deepseek-chat`, `https://api.deepseek.com`), with **Gemini as
+fallback** on error or when no Chinese key is set. E-mail addresses and phone
+numbers are stripped from prompts before they are sent to a Chinese provider.
+Set `QWEN_API_KEY` and/or `DEEPSEEK_API_KEY` in `.env` / GitHub Secrets (never
+commit keys); optional `QWEN_MODEL` / `DEEPSEEK_MODEL` override the models and
+`AI_PROVIDER=gemini` disables the Chinese providers. Gemini remains the
+provider for personal, voice and GDPR-sensitive workloads (e.g. Receptionist).
+Test the active provider with `python3 main.py --test-ai` (`--test-gemini`
+still works); unit tests: `python3 -m unittest test_ai_client.py -v`.
